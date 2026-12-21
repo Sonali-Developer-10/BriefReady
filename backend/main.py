@@ -1,0 +1,729 @@
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+import re
+
+app = FastAPI(title="BriefReady API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class ClientRequest(BaseModel):
+    request: str
+
+
+# --------------------------------------------------
+# 1. TEXT CLEANING
+# --------------------------------------------------
+
+def clean_text(text):
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def get_text_clauses(text):
+    return [
+        part.strip()
+        for part in re.split(r"[.;\n]+", text.lower())
+        if part.strip()
+    ]
+
+
+# --------------------------------------------------
+# 2. PROJECT TYPE DETECTION
+# --------------------------------------------------
+
+def detect_project_type(text):
+    text = text.lower()
+
+    project_types = [
+        ("E-commerce Platform", [
+            "e-commerce",
+            "ecommerce",
+            "online store",
+            "shopping website",
+            "shopping platform"
+        ]),
+        ("College Management System", [
+            "college management system",
+            "college management software",
+            "student management system",
+            "university management system"
+        ]),
+        ("Learning Management System", [
+            "learning management system",
+            "lms",
+            "online learning platform",
+            "e-learning platform"
+        ]),
+        ("Healthcare Management System", [
+            "healthcare management system",
+            "hospital management system",
+            "patient management system"
+        ]),
+        ("College Website", [
+            "college website",
+            "university website",
+            "school website",
+            "educational website"
+        ]),
+        ("Mobile Application", [
+            "mobile app",
+            "mobile application",
+            "android app",
+            "ios app"
+        ]),
+        ("AI Application", [
+            "ai application",
+            "artificial intelligence",
+            "machine learning"
+        ]),
+        ("Management System", [
+            "management system",
+            "admin system",
+            "management software"
+        ]),
+        ("Website", [
+            "website",
+            "web app",
+            "web application"
+        ]),
+    ]
+
+    for project_type, keywords in project_types:
+        if any(word in text for word in keywords):
+            return project_type
+
+    return "General Software Project"
+
+
+# --------------------------------------------------
+# 3. FEATURE EXTRACTION
+# --------------------------------------------------
+
+def extract_features(text):
+    text = text.lower()
+
+    feature_keywords = {
+        "Login": ["login", "log in", "sign in"],
+        "Registration": ["registration", "register", "sign up"],
+        "Customer Login": ["customer login", "customer account"],
+        "Homepage": ["homepage", "home page"],
+        "Contact Page": ["contact page", "contact form"],
+        "Mobile Support": [
+            "mobile support",
+            "mobile friendly",
+            "responsive"
+        ],
+        "Payment Gateway": [
+            "payment gateway",
+            "online payment",
+            "payments"
+        ],
+        "Product Catalog": [
+            "product catalog",
+            "product listing",
+            "product listings"
+        ],
+        "Search Functionality": [
+            "search feature",
+            "search functionality",
+            "search bar"
+        ],
+        "Admin Dashboard": [
+            "admin dashboard",
+            "admin panel"
+        ],
+        "Booking System": [
+            "booking system",
+            "appointment booking",
+            "book appointments"
+        ],
+        "Notifications": [
+            "notifications",
+            "notification",
+            "email alerts"
+        ],
+        "Class Schedule Management": [
+            "class schedule",
+            "class schedules",
+            "timetable",
+            "time table",
+            "schedule management"
+        ],
+        "Assignment Management": [
+            "assignment",
+            "assignments",
+            "assignment management"
+        ],
+        "Attendance Management": [
+            "attendance management",
+            "attendance tracking",
+            "student attendance",
+            "attendance system",
+            "attendance"
+        ],
+        "Examination Results": [
+            "examination results",
+            "exam results",
+            "results management",
+            "result management"
+        ],
+        "Android Support": ["android", "android support"],
+        "iOS Support": ["ios", "ios support"],
+        "User Profiles": [
+            "user profile",
+            "user profiles"
+        ],
+        "Report Generation": [
+            "reports",
+            "report generation",
+            "generate reports"
+        ],
+        "File Upload": [
+            "file upload",
+            "upload files",
+            "document upload"
+        ],
+        "Chat Functionality": [
+            "chat",
+            "messaging",
+            "live chat"
+        ],
+        "Course Management": [
+            "course management",
+            "manage courses"
+        ],
+        "Fee Management": [
+            "fee management",
+            "fee payment",
+            "manage fees"
+        ],
+        "Library Management": [
+            "library management",
+            "book issue",
+            "book return"
+        ],
+        "Password Recovery": [
+            "forgot password",
+            "password recovery",
+            "reset password"
+        ],
+    }
+
+    confirmed = []
+
+    for feature, keywords in feature_keywords.items():
+        if any(word in text for word in keywords):
+            confirmed.append(feature)
+
+    return confirmed
+
+
+# --------------------------------------------------
+# 4. REQUIREMENT STATUS
+# --------------------------------------------------
+
+def get_field_status(text, field_keywords):
+    clauses = get_text_clauses(text)
+
+    uncertainty_pattern = re.compile(
+        r"\b(?:"
+        r"not\s+(?:yet\s+)?(?:decided|finalized|confirmed|fixed|determined)"
+        r"|undecided|not sure|yet to decide|still deciding"
+        r"|haven't decided|have not decided"
+        r"|haven't finalized|have not finalized"
+        r"|not been finalized"
+        r")\b",
+        re.IGNORECASE
+    )
+
+    matching_clauses = [
+        clause
+        for clause in clauses
+        if any(keyword in clause for keyword in field_keywords)
+    ]
+
+    if not matching_clauses:
+        return "missing"
+
+    if any(
+        uncertainty_pattern.search(clause)
+        for clause in matching_clauses
+    ):
+        return "unclear"
+
+    return "specified"
+
+
+# --------------------------------------------------
+# 5. BUDGET EXTRACTION
+# --------------------------------------------------
+
+def extract_budget(text):
+    patterns = [
+        r"\bbudget\b\s*(?:is\s*)?(?:around|approximately|about|of|:)?\s*"
+        r"((?:₹|rs\.?|inr)?\s*[\d,]+(?:\.\d+)?\s*"
+        r"(?:rupees|rs\.?|inr|k|lakh|lakhs)?)",
+
+        r"(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d+)?",
+    ]
+
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+
+        if match:
+            if match.lastindex:
+                return match.group(1).strip()
+
+            return match.group(0).strip()
+
+    return "To be confirmed"
+
+
+# --------------------------------------------------
+# 6. TIMELINE EXTRACTION
+# --------------------------------------------------
+
+def extract_timeline(text):
+    patterns = [
+        r"(?:delivery timeline|delivery date|completion date|"
+        r"deadline|timeline|delivery time)"
+        r"\s*(?:is|of|:)?\s*([^.;\n]+)",
+
+        r"(?:delivery|completion)"
+        r"\s+(?:should|will|must|can)\s+take\s+"
+        r"([^.;\n]+)",
+
+        r"(?:within|in)\s+"
+        r"(\d+\s*(?:days?|weeks?|months?))"
+    ]
+
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+
+        if match:
+            value = match.group(1).strip()
+
+            if value:
+                return value
+
+    return "To be confirmed"
+
+
+# --------------------------------------------------
+# 7. DESIGN EXTRACTION
+# --------------------------------------------------
+
+def extract_design(text):
+    design_keywords = [
+        "modern",
+        "minimal",
+        "minimalist",
+        "professional",
+        "simple",
+        "creative",
+        "attractive",
+        "dark",
+        "light",
+        "blue",
+        "red",
+        "green",
+        "white",
+        "black",
+        "colorful",
+        "colourful",
+        "responsive",
+        "clean",
+        "elegant"
+    ]
+
+    found_designs = []
+
+    for keyword in design_keywords:
+        if re.search(
+            r"\b" + re.escape(keyword) + r"\b",
+            text,
+            re.IGNORECASE
+        ):
+            found_designs.append(keyword.title())
+
+    if found_designs:
+        return " and ".join(found_designs) + " design"
+
+    return "To be confirmed"
+
+
+# --------------------------------------------------
+# 8. CONFLICT DETECTION
+# --------------------------------------------------
+
+def detect_conflicts(text):
+    conflicts = []
+    lower_text = text.lower()
+
+    # Multiple budget amounts
+    budget_mentions = re.findall(
+        r"\bbudget\b\s*(?:is|of|around|approximately|about|:)?\s*"
+        r"(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)",
+        lower_text
+    )
+
+    budget_amounts = []
+
+    for amount in budget_mentions:
+        try:
+            budget_amounts.append(
+                float(amount.replace(",", ""))
+            )
+        except ValueError:
+            pass
+
+    if len(set(budget_amounts)) > 1:
+        conflicts.append(
+            "Multiple different budget amounts were found. "
+            "Please confirm the intended project budget."
+        )
+
+    # Android and iOS conflicts
+    android_only = bool(
+        re.search(r"\bandroid only\b", lower_text)
+    )
+
+    ios_only = bool(
+        re.search(r"\bios only\b", lower_text)
+    )
+
+    ios_required = bool(
+        re.search(r"\bios\b", lower_text)
+    )
+
+    android_required = bool(
+        re.search(r"\bandroid\b", lower_text)
+    )
+
+    if android_only and ios_required:
+        conflicts.append(
+            "The request specifies Android only but also "
+            "requires iOS availability. Please confirm "
+            "which platforms should be supported."
+        )
+
+    elif ios_only and android_required:
+        conflicts.append(
+            "The request specifies iOS only but also "
+            "requires Android availability. Please confirm "
+            "which platforms should be supported."
+        )
+
+    # Login conflicts
+    no_login = bool(
+        re.search(
+            r"\b(?:no|without|exclude)\s+(?:any\s+)?login\b",
+            lower_text
+        )
+        or re.search(
+            r"\bnot\s+(?:require|need|have)\s+(?:any\s+)?login\b",
+            lower_text
+        )
+    )
+
+    require_login = bool(
+        re.search(
+            r"\b(?:include|require|needs?)\b.{0,40}\blogin\b",
+            lower_text
+        )
+    )
+
+    if no_login and require_login:
+        conflicts.append(
+            "The request contains conflicting login requirements."
+        )
+
+    return conflicts
+
+
+# --------------------------------------------------
+# 9. MAIN REQUEST ANALYSIS
+# --------------------------------------------------
+def detect_user_roles(text):
+    lower_text = text.lower()
+
+    role_keywords = {
+        "Admin": ["admin", "administrator"],
+        "Student": ["student", "students"],
+        "Teacher": ["teacher", "teachers", "faculty"],
+        "Customer": ["customer", "customers", "buyer"],
+        "Employee": ["employee", "employees", "staff"],
+        "Manager": ["manager", "managers"],
+        "Patient": ["patient", "patients"],
+        "Parent": ["parent", "parents"],
+        "Visitor": ["visitor", "visitors"],
+        "Job Seeker": ["job seeker", "job seekers"]
+    }
+
+    detected_roles = []
+
+    for role, keywords in role_keywords.items():
+        if any(keyword in lower_text for keyword in keywords):
+            detected_roles.append(role)
+
+    return detected_roles
+
+def analyze_request_text(text):
+    text = clean_text(text)
+    lower_text = text.lower()
+
+    project_type = detect_project_type(text)
+    confirmed = extract_features(text)
+    detected_roles = detect_user_roles(text)
+
+    unclear = []
+    missing = []
+    questions = []
+
+    # Budget
+    budget_status = get_field_status(
+        text,
+        ["budget", "cost", "price"]
+    )
+
+    budget = extract_budget(text)
+
+    if budget_status == "unclear":
+        unclear.append(
+            "Budget: The client has not finalized the budget."
+        )
+
+        questions.append(
+            "What is your expected project budget?"
+        )
+
+    elif budget_status == "missing":
+        missing.append("Project budget")
+
+        questions.append(
+            "What is your expected project budget?"
+        )
+
+    # Delivery timeline
+    timeline_status = get_field_status(
+        text,
+        [
+            "delivery date",
+            "deadline",
+            "timeline",
+            "completion date",
+            "delivery time"
+        ]
+    )
+
+    timeline = extract_timeline(text)
+
+    if timeline_status == "unclear":
+        timeline = "To be confirmed"
+
+        unclear.append(
+            "Delivery timeline: The client has not finalized the date."
+        )
+
+        questions.append(
+            "What is your expected project delivery date?"
+        )
+
+    elif timeline != "To be confirmed":
+        timeline_status = "specified"
+
+    else:
+        missing.append("Delivery timeline")
+
+        questions.append(
+            "What is your expected project delivery date?"
+        )
+
+    # Target audience
+    audience_indicators = [
+        "student",
+        "students",
+        "customer",
+        "customers",
+        "employee",
+        "employees",
+        "teacher",
+        "teachers",
+        "faculty",
+        "professor",
+        "professors",
+        "patient",
+        "patients",
+        "parent",
+        "parents",
+        "shopper",
+        "shoppers",
+        "children",
+        "child",
+        "business owner",
+        "business owners",
+        "target audience",
+        "main users",
+        "intended users",
+        "people who will use",
+        "administrator",
+        "administrators",
+        "college staff",
+        "school staff",
+        "job seeker",
+        "job seekers",
+        "developer",
+        "developers",
+        "manager",
+        "managers",
+        "visitor",
+        "visitors",
+        "members",
+        "users"
+    ]
+
+    audience_found = any(
+        word in lower_text
+        for word in audience_indicators
+    )
+
+    if not audience_found:
+        missing.append("Target audience")
+
+        questions.append(
+            "Who are the main users of this project?"
+        )
+
+    # Design
+    design_indicators = [
+        "design",
+        "color",
+        "colour",
+        "theme",
+        "layout",
+        "branding",
+        "ui style"
+    ]
+
+    design_found = any(
+        word in lower_text
+        for word in design_indicators
+    )
+
+    design = extract_design(text)
+
+    if not design_found:
+        missing.append("Design preferences")
+
+        questions.append(
+            "Do you have any preferred design style, colors, or branding?"
+        )
+
+    # Project type
+    if project_type == "General Software Project":
+        missing.append("Required project type")
+
+        questions.append(
+            "Should this project be a website, mobile application, "
+            "or another type of software?"
+        )
+
+    # Conflicts
+    conflicts = detect_conflicts(text)
+
+    for conflict in conflicts:
+        questions.append(conflict)
+
+    # Project objective
+    article = (
+        "an"
+        if project_type.lower().startswith(("e-commerce", "ai "))
+        else "a"
+    )
+
+    objective = (
+        f"Develop {article} {project_type.lower()} "
+        "based on the client's stated needs. "
+        "The final scope will be confirmed after open "
+        "requirements and conflicts are clarified."
+    )
+
+    # Structured project brief
+    project_brief = {
+        "project_title": project_type,
+        "project_type": project_type,
+        "objective": objective,
+        "target_audience": (
+            "Described in the client request"
+            if audience_found
+            else "To be confirmed"
+        ),
+        "user_roles": (
+    detected_roles
+    if detected_roles
+    else ["To be confirmed"]
+),
+        "budget": (
+            "Needs confirmation"
+            if any(
+                "budget" in conflict.lower()
+                for conflict in conflicts
+            )
+            else budget
+        ),
+        "delivery_timeline": timeline,
+        "design_preferences": design,
+        "confirmed_scope": confirmed,
+        "open_requirements": unclear,
+        "missing_information": missing,
+        "conflicts": conflicts,
+        "deliverables": [
+            "Confirmed project requirements",
+            "User interface design",
+            "Core functionality development",
+            "Testing and quality review",
+            "Final project handover"
+        ],
+    }
+
+    return {
+        "original_request": text,
+        "project_type": project_type,
+        "confirmed_requirements": confirmed,
+        "unclear_requirements": unclear,
+        "missing_requirements": missing,
+        "conflicts": conflicts,
+        "clarification_questions": questions,
+        "project_brief": project_brief,
+        "message": "Request analysed successfully!",
+    }
+
+
+# --------------------------------------------------
+# 10. FASTAPI ENDPOINTS
+# --------------------------------------------------
+
+@app.get("/")
+def home():
+    return {
+        "message": "Welcome to BriefReady Backend!",
+        "status": "Running successfully"
+    }
+
+
+@app.post("/analyze")
+def analyze_request(data: ClientRequest):
+    if not data.request.strip():
+        return {
+            "message": "Please enter a client request."
+        }
+
+    return analyze_request_text(data.request)
