@@ -1,3 +1,5 @@
 fastapi
 uvicorn
-p
+pydantic
+google-genai
+python-dotenv
