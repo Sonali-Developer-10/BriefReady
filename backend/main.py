@@ -793,7 +793,8 @@ Client request:
     config={
         "response_mime_type": "application/json"
     }
-)
+)       
+        print("GEMINI RAW RESPONSE:", response.text, flush=True)
         result = json.loads(response.text)
 
         required_keys = [
