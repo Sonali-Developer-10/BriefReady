@@ -389,11 +389,12 @@ def extract_design(text):
 # 8. CONFLICT DETECTION
 # --------------------------------------------------
 
+
 def detect_conflicts(text):
     conflicts = []
     lower_text = text.lower()
 
-    # Multiple budget amounts
+    # 1. Multiple budget amounts
     budget_mentions = re.findall(
         r"\bbudget\b\s*(?:is|of|around|approximately|about|:)?\s*"
         r"(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)",
@@ -416,7 +417,7 @@ def detect_conflicts(text):
             "Please confirm the intended project budget."
         )
 
-    # Android and iOS conflicts
+    # 2. Android and iOS conflicts
     android_only = bool(
         re.search(r"\bandroid only\b", lower_text)
     )
@@ -425,29 +426,46 @@ def detect_conflicts(text):
         re.search(r"\bios only\b", lower_text)
     )
 
-    ios_required = bool(
-        re.search(r"\bios\b", lower_text)
-    )
-
-    android_required = bool(
-        re.search(r"\bandroid\b", lower_text)
-    )
+    ios_required = bool(re.search(r"\bios\b", lower_text))
+    android_required = bool(re.search(r"\bandroid\b", lower_text))
 
     if android_only and ios_required:
         conflicts.append(
             "The request specifies Android only but also "
-            "requires iOS availability. Please confirm "
-            "which platforms should be supported."
+            "requires iOS availability. Please confirm the platforms."
         )
 
     elif ios_only and android_required:
         conflicts.append(
             "The request specifies iOS only but also "
-            "requires Android availability. Please confirm "
-            "which platforms should be supported."
+            "requires Android availability. Please confirm the platforms."
         )
 
-    # Login conflicts
+    # 3. Mobile-only versus desktop support
+    mobile_only = bool(
+        re.search(
+            r"\b(?:mobile only|mobile devices only|"
+            r"smartphones only|phones only)\b",
+            lower_text
+        )
+    )
+
+    desktop_required = bool(
+        re.search(
+            r"\b(?:desktop support|desktop users|"
+            r"desktop access|desktop compatibility|"
+            r"desktop version)\b",
+            lower_text
+        )
+    )
+
+    if mobile_only and desktop_required:
+        conflicts.append(
+            "The request specifies mobile-only access but also "
+            "requires desktop support. Please confirm the intended platforms."
+        )
+
+    # 4. Login conflicts
     no_login = bool(
         re.search(
             r"\b(?:no|without|exclude)\s+(?:any\s+)?login\b",
@@ -471,7 +489,31 @@ def detect_conflicts(text):
             "The request contains conflicting login requirements."
         )
 
-    return conflicts
+    # 5. Free versus paid course requirements
+    free_courses = bool(
+        re.search(
+            r"\b(?:all courses are free|free courses only|"
+            r"courses must be free)\b",
+            lower_text
+        )
+    )
+
+    paid_courses = bool(
+        re.search(
+            r"\b(?:paid courses|paid enrollment|"
+            r"course payment required|charge for courses)\b",
+            lower_text
+        )
+    )
+
+    if free_courses and paid_courses:
+        conflicts.append(
+            "The request describes courses as free but also "
+            "requires paid enrollment. Please confirm the pricing model."
+        )
+
+    return list(dict.fromkeys(conflicts))
+
 
 
 # --------------------------------------------------
@@ -876,15 +918,39 @@ def analyze_request(data: ClientRequest):
         print("Returning cached Gemini result!", flush=True)
         return gemini_cache[request_text]
 
-    # Try Gemini AI
+        # Try Gemini AI
     gemini_result = analyze_with_gemini(request_text)
 
     if gemini_result is not None:
+        rule_conflicts = detect_conflicts(request_text)
+
+        existing_conflicts = gemini_result.get("conflicts", [])
+
+        if not isinstance(existing_conflicts, list):
+            existing_conflicts = []
+
+        for conflict in rule_conflicts:
+            if conflict not in existing_conflicts:
+                existing_conflicts.append(conflict)
+
+        gemini_result["conflicts"] = existing_conflicts
+
+        brief = gemini_result.get("project_brief")
+
+        if isinstance(brief, dict):
+            brief_conflicts = brief.get("conflicts", [])
+
+            if not isinstance(brief_conflicts, list):
+                brief_conflicts = []
+
+            for conflict in rule_conflicts:
+                if conflict not in brief_conflicts:
+                    brief_conflicts.append(conflict)
+
+            brief["conflicts"] = brief_conflicts
+
         gemini_cache[request_text] = gemini_result
         return gemini_result
 
     # Use rules-based fallback if Gemini is unavailable
     return analyze_request_text(request_text)
-
-
-       
