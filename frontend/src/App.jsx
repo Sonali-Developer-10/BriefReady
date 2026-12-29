@@ -33,6 +33,146 @@ function App() {
   const [analysis, setAnalysis] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [outputLanguage, setOutputLanguage] = useState('English')
+  const uiText = {
+  English: {
+    analysisResults: "Analysis Results",
+    projectAnalysis: "Your Project Analysis",
+    analysisComplete: "Analysis Complete",
+    detectedType: "Detected Project Type",
+    confirmed: "Confirmed Requirements",
+    unclear: "Unclear Requirements",
+    missing: "Missing Requirements",
+    conflicts: "Requirement Conflicts",
+    clarificationQuestions: "Clarification Questions",
+    structuredBrief: "Structured Project Brief",
+    generatedDocument: "GENERATED PROJECT DOCUMENT",
+    downloadBrief: "Download Project Brief",
+projectTitle: "Project Title",
+projectObjective: "Project Objective",
+targetAudience: "Target Audience",
+budget: "Budget",
+deliveryTimeline: "Delivery Timeline",
+designPreferences: "Design Preferences",
+confirmedScope: "Confirmed Project Scope",
+suggestedDeliverables: "Suggested Deliverables",
+    requestSuccess: "Request analysed successfully!",
+    noConfirmed: "No confirmed requirements identified yet.",
+noUnclear: "No unclear requirements identified.",
+noMissing: "No missing requirements identified.",
+notIdentified: "Not identified"
+  },
+  Hindi: {
+    analysisResults: "विश्लेषण परिणाम",
+    projectAnalysis: "आपका प्रोजेक्ट विश्लेषण",
+    analysisComplete: "विश्लेषण पूरा हुआ",
+    detectedType: "पहचाना गया प्रोजेक्ट प्रकार",
+    confirmed: "पुष्ट आवश्यकताएँ",
+    unclear: "अस्पष्ट आवश्यकताएँ",
+    missing: "अनुपलब्ध आवश्यकताएँ",
+    conflicts: "आवश्यकताओं में विरोधाभास",
+    clarificationQuestions: "स्पष्टीकरण संबंधी प्रश्न",
+    structuredBrief: "संरचित प्रोजेक्ट विवरण",
+    generatedDocument: "जनरेट किया गया प्रोजेक्ट दस्तावेज़",
+downloadBrief: "प्रोजेक्ट विवरण डाउनलोड करें",
+projectTitle: "प्रोजेक्ट का शीर्षक",
+projectObjective: "प्रोजेक्ट का उद्देश्य",
+targetAudience: "लक्षित दर्शक",
+budget: "बजट",
+deliveryTimeline: "डिलीवरी समयसीमा",
+designPreferences: "डिज़ाइन प्राथमिकताएँ",
+confirmedScope: "पुष्ट प्रोजेक्ट का दायरा",
+suggestedDeliverables: "सुझाए गए डिलीवरेबल्स",
+    requestSuccess: "अनुरोध का सफलतापूर्वक विश्लेषण किया गया!",
+noConfirmed: "अभी तक कोई पुष्ट आवश्यकता नहीं मिली।",
+noUnclear: "अभी तक कोई अस्पष्ट आवश्यकता नहीं मिली।",
+noMissing: "अभी तक कोई अनुपलब्ध आवश्यकता नहीं मिली।",
+notIdentified: "पहचान नहीं हुई" 
+  },
+  Odia: {
+    analysisResults: "ବିଶ୍ଳେଷଣ ଫଳାଫଳ",
+    projectAnalysis: "ଆପଣଙ୍କ ପ୍ରୋଜେକ୍ଟ ବିଶ୍ଳେଷଣ",
+    analysisComplete: "ବିଶ୍ଳେଷଣ ସମ୍ପୂର୍ଣ୍ଣ",
+    detectedType: "ଚିହ୍ନଟ ହୋଇଥିବା ପ୍ରୋଜେକ୍ଟ ପ୍ରକାର",
+    confirmed: "ନିଶ୍ଚିତ ଆବଶ୍ୟକତା",
+    unclear: "ଅସ୍ପଷ୍ଟ ଆବଶ୍ୟକତା",
+    missing: "ଅନୁପସ୍ଥିତ ଆବଶ୍ୟକତା",
+    conflicts: "ଆବଶ୍ୟକତା ମଧ୍ୟରେ ବିରୋଧ",
+    clarificationQuestions: "ସ୍ପଷ୍ଟୀକରଣ ପ୍ରଶ୍ନ",
+    structuredBrief: "ସଂରଚିତ ପ୍ରୋଜେକ୍ଟ ବିବରଣୀ",
+    generatedDocument: "ତିଆରି ହୋଇଥିବା ପ୍ରୋଜେକ୍ଟ ଡକ୍ୟୁମେଣ୍ଟ",
+downloadBrief: "ପ୍ରୋଜେକ୍ଟ ବିବରଣୀ ଡାଉନଲୋଡ୍ କରନ୍ତୁ",
+projectTitle: "ପ୍ରୋଜେକ୍ଟ ଶୀର୍ଷକ",
+projectObjective: "ପ୍ରୋଜେକ୍ଟର ଉଦ୍ଦେଶ୍ୟ",
+targetAudience: "ଲକ୍ଷ୍ୟ ଦର୍ଶକ",
+budget: "ବଜେଟ୍",
+deliveryTimeline: "କାର୍ଯ୍ୟ ସମାପ୍ତି ସମୟସୀମା",
+designPreferences: "ଡିଜାଇନ୍ ପସନ୍ଦ",
+confirmedScope: "ନିଶ୍ଚିତ ପ୍ରୋଜେକ୍ଟର ପରିସର",
+suggestedDeliverables: "ପ୍ରସ୍ତାବିତ କାର୍ଯ୍ୟଫଳ",
+    requestSuccess: "ଅନୁରୋଧ ସଫଳତାର ସହିତ ବିଶ୍ଳେଷଣ କରାଗଲା!",
+noConfirmed: "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ନିଶ୍ଚିତ ଆବଶ୍ୟକତା ଚିହ୍ନଟ ହୋଇନାହିଁ।",
+noUnclear: "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଅସ୍ପଷ୍ଟ ଆବଶ୍ୟକତା ଚିହ୍ନଟ ହୋଇନାହିଁ।",
+noMissing: "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଅନୁପସ୍ଥିତ ଆବଶ୍ୟକତା ଚିହ୍ନଟ ହୋଇନାହିଁ।",
+notIdentified: "ଚିହ୍ନଟ ହୋଇନାହିଁ"
+  },
+  Bengali: {
+    analysisResults: "বিশ্লেষণের ফলাফল",
+    projectAnalysis: "আপনার প্রকল্পের বিশ্লেষণ",
+    analysisComplete: "বিশ্লেষণ সম্পূর্ণ",
+    detectedType: "শনাক্ত করা প্রকল্পের ধরন",
+    confirmed: "নিশ্চিত প্রয়োজনীয়তা",
+    unclear: "অস্পষ্ট প্রয়োজনীয়তা",
+    missing: "অনুপস্থিত প্রয়োজনীয়তা",
+    conflicts: "প্রয়োজনীয়তার মধ্যে বিরোধ",
+    clarificationQuestions: "স্পষ্টীকরণের প্রশ্ন",
+    structuredBrief: "সুসংগঠিত প্রকল্পের বিবরণ",
+     generatedDocument: "তৈরি করা প্রকল্পের নথি",
+downloadBrief: "প্রকল্পের বিবরণ ডাউনলোড করুন",
+projectTitle: "প্রকল্পের শিরোনাম",
+projectObjective: "প্রকল্পের উদ্দেশ্য",
+targetAudience: "লক্ষ্য দর্শক",
+budget: "বাজেট",
+deliveryTimeline: "সময়সীমা",
+designPreferences: "ডিজাইনের পছন্দ",
+confirmedScope: "নিশ্চিত প্রকল্পের পরিধি",
+suggestedDeliverables: "প্রস্তাবিত কাজের ফলাফল",
+    requestSuccess: "অনুরোধটি সফলভাবে বিশ্লেষণ করা হয়েছে!",
+noConfirmed: "এখনও কোনো নিশ্চিত প্রয়োজনীয়তা শনাক্ত করা যায়নি।",
+noUnclear: "এখনও কোনো অস্পষ্ট প্রয়োজনীয়তা শনাক্ত করা যায়নি।",
+noMissing: "এখনও কোনো অনুপস্থিত প্রয়োজনীয়তা শনাক্ত করা যায়নি।",
+notIdentified: "শনাক্ত করা যায়নি"
+  },
+  Spanish: {
+    analysisResults: "Resultados del análisis",
+    projectAnalysis: "Análisis de tu proyecto",
+    analysisComplete: "Análisis completado",
+    detectedType: "Tipo de proyecto detectado",
+    confirmed: "Requisitos confirmados",
+    unclear: "Requisitos poco claros",
+    missing: "Requisitos faltantes",
+    conflicts: "Conflictos de requisitos",
+    clarificationQuestions: "Preguntas de aclaración",
+    structuredBrief: "Resumen estructurado del proyecto",
+generatedDocument: "DOCUMENTO DEL PROYECTO GENERADO",
+downloadBrief: "Descargar resumen del proyecto",
+projectTitle: "Título del proyecto",
+projectObjective: "Objetivo del proyecto",
+targetAudience: "Público objetivo",
+budget: "Presupuesto",
+deliveryTimeline: "Plazo de entrega",
+designPreferences: "Preferencias de diseño",
+confirmedScope: "Alcance confirmado del proyecto",
+suggestedDeliverables: "Entregables sugeridos",
+    requestSuccess: "¡Solicitud analizada correctamente!",
+noConfirmed: "Aún no se han identificado requisitos confirmados.",
+noUnclear: "Aún no se han identificado requisitos poco claros.",
+noMissing: "Aún no se han identificado requisitos faltantes.",
+notIdentified: "No identificado"
+  }
+}
+
+const labels = uiText[outputLanguage] || uiText.English
 
   const handleAnalyze = async () => {
     if (!request.trim()) {
@@ -50,7 +190,10 @@ function App() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ request }),
+        body: JSON.stringify({
+          request,
+          output_language: outputLanguage,
+       }),
       })
 
       if (!response.ok) {
@@ -240,7 +383,32 @@ ${analysis.original_request || "Not available"}
                 placeholder="Example: I need a modern business website with customer login, registration, a homepage and contact facilities..."
                 className="mt-4 min-h-48 w-full resize-y rounded-2xl border border-slate-300 bg-slate-50 p-5 leading-7 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
               />
+                            {/* Output Language Selector */}
+              <div className="mt-6">
+                <label
+                  htmlFor="output-language"
+                  className="block font-bold text-slate-800"
+                >
+                  Select Output Language
+                </label>
 
+                <select
+                  id="output-language"
+                  value={outputLanguage}
+                  onChange={(e) => {
+                    setOutputLanguage(e.target.value)
+                    setAnalysis(null)
+                    setError('')
+                  }}
+                  className="mt-3 w-full rounded-xl border border-slate-300 bg-slate-50 p-4 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                >
+                  <option value="English">English</option>
+                  <option value="Hindi">हिन्दी (Hindi)</option>
+                  <option value="Odia">ଓଡ଼ିଆ (Odia)</option>
+                  <option value="Bengali">বাংলা (Bengali)</option>
+                  <option value="Spanish">Español (Spanish)</option>
+                </select>
+              </div>
               <div className="mt-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <p className="text-sm text-slate-500">
                   Provide as much original project information as possible.
@@ -275,58 +443,59 @@ ${analysis.original_request || "Not available"}
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="text-sm font-bold uppercase tracking-wider text-green-700">
-                        Analysis Results
-                      </p>
-                      <h3 className="mt-2 text-2xl font-extrabold md:text-3xl">
-                        Your Project Analysis
-                      </h3>
+  {labels.analysisResults}
+</p>
+
+<h3 className="mt-2 text-2xl font-extrabold md:text-3xl">
+  {labels.projectAnalysis}
+</h3>
                     </div>
 
                     <span className="rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-800">
-                      Analysis Complete
+                      {labels.analysisComplete}
                     </span>
                   </div>
 
                   <p className="mt-4 text-sm text-slate-600">
-                    {analysis.message}
+                    {labels.requestSuccess}
                   </p>
 
                   <div className="mt-6 rounded-2xl bg-blue-700 p-6 text-white">
-                    <p className="text-sm font-medium text-blue-100">
-                      Detected Project Type
-                    </p>
-                    <h4 className="mt-2 text-2xl font-extrabold">
-                      {analysis.project_type || 'Not identified'}
-                    </h4>
-                  </div>
+  <p className="text-sm font-medium text-blue-100">
+    {labels.detectedType}
+  </p>
+  <h4 className="mt-2 text-2xl font-extrabold">
+    {analysis.project_type || labels.notIdentified}
+  </h4>
+</div>
 
                   <div className="mt-7 grid gap-5 md:grid-cols-3">
                     <ResultCard
-                      title="Confirmed Requirements"
+                      title={labels.confirmed}
                       items={analysis.confirmed_requirements}
                       color="green"
-                      emptyText="No confirmed requirements identified yet."
+                      emptyText={labels.noConfirmed}
                     />
 
                     <ResultCard
-                      title="Unclear Requirements"
+                      title={labels.unclear}
                       items={analysis.unclear_requirements}
                       color="amber"
-                      emptyText="No unclear requirements identified."
+                      emptyText={labels.noUnclear}
                     />
 
                     <ResultCard
-                      title="Missing Requirements"
+                      title={labels.missing}
                       items={analysis.missing_requirements}
                       color="red"
-                      emptyText="No missing requirements identified."
+                      emptyText={labels.noMissing}
                     />
                   </div>
 
                   {analysis.conflicts?.length > 0 && (
                     <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-6">
                       <h4 className="text-lg font-bold text-red-800">
-                        Requirement Conflicts
+                        {labels.conflicts}
                       </h4>
                       <ul className="mt-4 space-y-3 text-sm text-red-800">
                         {analysis.conflicts.map((item, index) => (
@@ -338,8 +507,8 @@ ${analysis.original_request || "Not available"}
 
                   <div className="mt-6 rounded-2xl border border-blue-200 bg-blue-50 p-6">
                     <h4 className="text-lg font-bold text-blue-900">
-                      Clarification Questions
-                    </h4>
+  {labels.clarificationQuestions}
+</h4>
                     {analysis.clarification_questions?.length > 0 ? (
                       <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-6 text-slate-700">
                         {analysis.clarification_questions.map((item, index) => (
@@ -357,23 +526,23 @@ ${analysis.original_request || "Not available"}
                   <div className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div className="border-b border-slate-200 bg-slate-900 p-6 text-white">
                       <p className="text-sm font-semibold text-blue-200">
-                        GENERATED PROJECT DOCUMENT
-                      </p>
+  {labels.generatedDocument}
+</p>
                       <h4 className="mt-2 text-2xl font-extrabold">
-                        Structured Project Brief
-                      </h4>
+  {labels.structuredBrief}
+</h4>
                       <button
   onClick={downloadProjectBrief}
   className="mt-5 rounded-xl bg-cyan-500 px-6 py-3 font-bold text-white transition hover:bg-cyan-600"
 >
-  Download Project Brief
+  {labels.downloadBrief}
 </button>
                     </div>
 
                     <div className="space-y-6 p-6 md:p-8">
                       <div>
                         <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                          Project Title
+                          {labels.projectTitle}
                         </p>
                         <p className="mt-2 text-lg font-bold">
                           {brief?.project_title || 'To be confirmed'}
@@ -382,7 +551,7 @@ ${analysis.original_request || "Not available"}
 
                       <div>
                         <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                          Project Objective
+                          {labels.projectObjective}
                         </p>
                         <p className="mt-2 leading-7 text-slate-700">
                           {brief?.objective || 'To be confirmed'}
@@ -392,7 +561,7 @@ ${analysis.original_request || "Not available"}
                       <div className="grid gap-5 sm:grid-cols-2">
                         <div className="rounded-xl bg-slate-50 p-5">
                           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                            Target Audience
+                            {labels.targetAudience}
                           </p>
                           <p className="mt-2 font-semibold text-slate-800">
                             {brief?.target_audience || 'To be confirmed'}
@@ -401,7 +570,7 @@ ${analysis.original_request || "Not available"}
 
                         <div className="rounded-xl bg-slate-50 p-5">
                           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                            Budget
+                            {labels.budget}
                           </p>
                           <p className="mt-2 font-semibold text-slate-800">
                             {brief?.budget || 'To be confirmed'}
@@ -410,7 +579,7 @@ ${analysis.original_request || "Not available"}
 
                         <div className="rounded-xl bg-slate-50 p-5">
                           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                            Delivery Timeline
+                            {labels.deliveryTimeline}
                           </p>
                           <p className="mt-2 font-semibold text-slate-800">
                             {brief?.delivery_timeline || 'To be confirmed'}
@@ -419,7 +588,7 @@ ${analysis.original_request || "Not available"}
 
                         <div className="rounded-xl bg-slate-50 p-5">
                           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                            Design Preferences
+                            {labels.designPreferences}
                           </p>
                           <p className="mt-2 font-semibold text-slate-800">
                             {brief?.design_preferences || 'To be confirmed'}
@@ -428,7 +597,7 @@ ${analysis.original_request || "Not available"}
                       </div>
 
                       <div>
-                        <h5 className="font-bold">Confirmed Project Scope</h5>
+                        <h5 className="font-bold">{labels.confirmedScope}</h5>
                         {brief?.confirmed_scope?.length > 0 ? (
                           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
                             {brief.confirmed_scope.map((item, index) => (
@@ -443,7 +612,7 @@ ${analysis.original_request || "Not available"}
                       </div>
 
                       <div>
-                        <h5 className="font-bold">Suggested Deliverables</h5>
+                        <h5 className="font-bold">{labels.suggestedDeliverables}</h5>
                         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
                           {brief?.deliverables?.map((item, index) => (
                             <li key={index}>{item}</li>

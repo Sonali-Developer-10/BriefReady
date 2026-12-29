@@ -42,8 +42,7 @@ app.add_middleware(
 
 class ClientRequest(BaseModel):
     request: str
-
-
+    output_language: str = "English"
 # --------------------------------------------------
 # 1. TEXT CLEANING
 # --------------------------------------------------
@@ -774,7 +773,7 @@ def analyze_request_text(text):
     }
 
 
-def analyze_with_gemini(request_text):
+def analyze_with_gemini(request_text, output_language="English"):
     print("Gemini function started!")
     if not gemini_client:
         return None
@@ -783,6 +782,13 @@ def analyze_with_gemini(request_text):
 You are BriefReady, an expert software requirements analyst.
 
 Analyze the following client request.
+Write ALL analysis content in this selected output language: {output_language}.
+
+The original_request field must preserve the client's exact original text.
+Translate all other text fields, including project type, requirements,
+conflicts, clarification questions, and project brief, into the selected language.
+Keep JSON keys exactly as specified in English.
+Do not mix languages unless a technical term or product name needs to remain unchanged.
 
 Identify:
 1. Project type.
@@ -907,19 +913,37 @@ def analyze_request(data: ClientRequest):
     print("POST /analyze endpoint reached!", flush=True)
 
     request_text = data.request.strip()
+    output_language = data.output_language.strip()
+
+    supported_languages = [
+        "English",
+        "Hindi",
+        "Odia",
+        "Bengali",
+        "Spanish"
+    ]
+
+    if output_language not in supported_languages:
+        return {
+            "message": "Please select a supported output language."
+        }
 
     if not request_text:
         return {
             "message": "Please enter a client request."
         }
 
-    # Check whether this request is already cached
-    if request_text in gemini_cache:
-        print("Returning cached Gemini result!", flush=True)
-        return gemini_cache[request_text]
+    cache_key = f"{request_text}::{output_language}"
 
-        # Try Gemini AI
-    gemini_result = analyze_with_gemini(request_text)
+    if cache_key in gemini_cache:
+        print("Returning cached Gemini result!", flush=True)
+        return gemini_cache[cache_key]
+
+    # Try Gemini AI
+    gemini_result = analyze_with_gemini(
+        request_text,
+        output_language
+    )
 
     if gemini_result is not None:
         rule_conflicts = detect_conflicts(request_text)
@@ -949,7 +973,7 @@ def analyze_request(data: ClientRequest):
 
             brief["conflicts"] = brief_conflicts
 
-        gemini_cache[request_text] = gemini_result
+        gemini_cache[cache_key] = gemini_result
         return gemini_result
 
     # Use rules-based fallback if Gemini is unavailable
