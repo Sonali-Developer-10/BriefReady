@@ -782,14 +782,43 @@ def analyze_with_gemini(request_text, output_language="English"):
 You are BriefReady, an expert software requirements analyst.
 
 Analyze the following client request.
-Write ALL analysis content in this selected output language: {output_language}.
+SELECTED OUTPUT LANGUAGE: {output_language}
 
-The original_request field must preserve the client's exact original text.
-Translate all other text fields, including project type, requirements,
-conflicts, clarification questions, and project brief, into the selected language.
-Keep JSON keys exactly as specified in English.
-Do not mix languages unless a technical term or product name needs to remain unchanged.
+STRICT LANGUAGE RULES:
 
+1. Write every user-facing text value in the selected output language.
+2. This rule applies to ALL fields, including:
+   - project_type
+   - confirmed_requirements
+   - unclear_requirements
+   - missing_requirements
+   - conflicts
+   - clarification_questions
+   - Every text field inside project_brief
+   - All items inside arrays and nested objects
+   - message
+3. For Odia, write complete sentences and descriptions in natural Odia.
+4. For Bengali, write complete sentences and descriptions in natural Bengali.
+5. Do not leave ordinary English sentences untranslated.
+6. Technical terms such as API, Login, Database and software product names may remain in English when appropriate.
+7. Keep all JSON keys exactly as specified in English.
+8. Preserve original_request exactly as supplied by the client.
+9. Never translate JSON keys or change the JSON structure.
+10. Before returning the JSON, check every text value and correct any accidental language mixing.
+
+11. Translate every item in confirmed_requirements, unclear_requirements, missing_requirements, conflicts, and clarification_questions into the selected output language.
+
+12. Translate every item in project_brief.user_roles, project_brief.confirmed_scope, project_brief.open_requirements, project_brief.missing_information, project_brief.conflicts, and project_brief.deliverables into the selected output language.
+
+13. Do not copy requirement descriptions or deliverable names directly from English examples. Write their meanings naturally in the selected language.
+
+14. For Odia and Bengali, use the native script for ordinary words and sentences. Keep only necessary technical terms and product names in English.
+
+15. Translate project type descriptions and project titles too. Do not leave them in English merely because they are software-related.
+16. Translate the project_type value, every user_roles item,
+and every deliverables item into the selected output language.
+Do not leave ordinary role names or project type names in English.
+For Odia, use natural Odia script for these values.
 Identify:
 1. Project type.
 2. Confirmed requirements.
